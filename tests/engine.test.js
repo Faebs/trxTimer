@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildRound, phaseStartMs, stateAt } from '../js/engine.js';
 
-const cfg = { stations: 2, sets: 2, restSec: 10, changeSec: 20, explainSec: 60, rounds: [45, 30] };
+const cfg = { prepSec: 0, stations: 2, sets: 2, restSec: 10, changeSec: 20, explainSec: 60, rounds: [45, 30] };
 const types = (phases) => phases.map((p) => p.type);
 
 test('order: sets with rest, change between stations, explain at end', () => {
@@ -10,6 +10,13 @@ test('order: sets with rest, change between stations, explain at end', () => {
   assert.deepEqual(types(p), ['active', 'rest', 'active', 'change', 'active', 'rest', 'active', 'explain']);
   assert.deepEqual(p.at(-1), { type: 'explain', sec: 60, station: 2, set: 2 });
   assert.deepEqual(p[3], { type: 'change', sec: 20, station: 1, set: 2 });
+});
+
+test('prep phase counts in before first set', () => {
+  const p = buildRound({ ...cfg, prepSec: 5 }, 1);
+  assert.deepEqual(p[0], { type: 'prep', sec: 5, station: 1, set: 1 });
+  assert.equal(p[1].type, 'active');
+  assert.equal(p.filter((x) => x.type === 'prep').length, 1);
 });
 
 test('active time per round', () => {

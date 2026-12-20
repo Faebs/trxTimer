@@ -1,5 +1,6 @@
 :root {
   --idle: #1c1c1e;
+  --prep: #d4572a;
   --active: #1f9d55;
   --rest: #d9a400;
   --change: #2b6cd4;
@@ -21,6 +22,7 @@ html, body {
 }
 
 body { transition: background-color 0.3s; }
+body[data-phase="prep"] { background: var(--prep); }
 body[data-phase="active"] { background: var(--active); }
 body[data-phase="rest"] { background: var(--rest); }
 body[data-phase="change"] { background: var(--change); }
@@ -102,3 +104,17 @@ button.primary { background: rgba(255, 255, 255, 0.9); color: #111; font-weight:
 .wide { width: 100%; margin-top: 0.8rem; }
 .hint { font-size: 0.9rem; opacity: 0.6; }
 .spacer { min-width: 3.2rem; }
+select {
+  font: inherit;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.18);
+  border: 0;
+  border-radius: 1rem;
+  padding: 0.6em 2.2em 0.6em 1em;
+  min-height: 3.2rem;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.9em center;
+}
+.row .sub { display: block; font-size: 0.85rem; opacity: 0.6; }

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULTS, normalize } from '../js/settings.js';
+import { SOUNDS } from '../js/sound.js';
 
 test('empty input gives defaults', () => {
   assert.deepEqual(normalize({}), DEFAULTS);
@@ -13,6 +14,16 @@ test('values are clamped and rounded', () => {
   assert.equal(c.restSec, 0);
   assert.equal(c.explainSec, 13);
   assert.deepEqual(c.rounds, [5, 5, 50]);
+});
+
+test('default sounds exist', () => {
+  assert.ok(SOUNDS[DEFAULTS.startSound] && SOUNDS[DEFAULTS.endSound]);
+});
+
+test('sounds: valid kept, unknown falls back', () => {
+  const c = normalize({ startSound: 'gong', endSound: 'nope' });
+  assert.equal(c.startSound, 'gong');
+  assert.equal(c.endSound, DEFAULTS.endSound);
 });
 
 test('empty rounds fall back to defaults', () => {

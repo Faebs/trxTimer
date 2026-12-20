@@ -7,6 +7,7 @@ export function buildRound(cfg, roundIdx) {
   const add = (type, sec, station, set) => {
     if (sec > 0) phases.push({ type, sec, station, set });
   };
+  add('prep', cfg.prepSec, 1, 1);
   for (let station = 1; station <= cfg.stations; station++) {
     for (let set = 1; set <= cfg.sets; set++) {
       add('active', active, station, set);

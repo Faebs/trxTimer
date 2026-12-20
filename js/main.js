@@ -1,10 +1,10 @@
 import { buildRound, phaseStartMs, stateAt } from './engine.js';
 import { LIMITS, clamp, load, save } from './settings.js';
-import { phaseChange, tick, unlock } from './sound.js';
+import { SOUNDS, play, tick, unlock } from './sound.js';
 import { VERSION } from './version.js';
 
 const $ = (id) => document.getElementById(id);
-const LABEL = { active: 'AKTIV', rest: 'PAUSE', change: 'WECHSEL', explain: 'ERKLÄREN' };
+const LABEL = { prep: 'FERTIG MACHEN', active: 'AKTIV', rest: 'PAUSE', change: 'WECHSEL', explain: 'ERKLÄREN' };
 const fmt = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 
 const cfg = load();
@@ -30,7 +30,7 @@ function startRound(idx) {
 function finishRound() {
   run.status = run.round + 1 < cfg.rounds.length ? 'ready' : 'finished';
   run.elapsed = 0;
-  phaseChange();
+  play(cfg.endSound);
   keepAwake();
 }
 
@@ -38,10 +38,13 @@ function finishRound() {
 
 let last = { key: '', sec: 0 };
 
-// Long tone on phase change, short ticks at 3-2-1.
-function signal(key, sec) {
+// Start tone when work begins, end tone when it stops, ticks at 3-2-1. Prep starts silent.
+function signal(key, sec, type) {
   if (run.status === 'running') {
-    if (key !== last.key) phaseChange();
+    if (key !== last.key) {
+      if (type === 'active') play(cfg.startSound);
+      else if (type !== 'prep') play(cfg.endSound);
+    }
     else if (sec !== last.sec && sec <= 3) tick();
   }
   last = { key, sec };
@@ -111,7 +114,7 @@ function render() {
     const p = run.phases[s.phaseIdx];
     const next = run.phases[s.phaseIdx + 1];
     const sec = Math.ceil(s.remainingMs / 1000);
-    signal(`${run.round}:${s.phaseIdx}`, sec);
+    signal(`${run.round}:${s.phaseIdx}`, sec, p.type);
     document.body.dataset.phase = p.type;
     $('phase-label').textContent = LABEL[p.type] + (status === 'paused' ? ' · PAUSIERT' : '');
     $('clock').textContent = fmt(sec);
@@ -137,6 +140,7 @@ function render() {
 // --- settings view ---
 
 const FIELDS = [
+  ['prepSec', 'Einzählen vor Satz 1', fmt],
   ['stations', 'Stationen', String],
   ['sets', 'Sätze pro Station', String],
   ['restSec', 'Pause zwischen Sätzen', fmt],
@@ -153,7 +157,25 @@ const stepper = (label, value, attrs, extra = '<span class="spacer"></span>') =>
     ${extra}
   </div>`;
 
+const SOUND_FIELDS = [
+  ['startSound', 'Startton', 'Belastung beginnt'],
+  ['endSound', 'Endton', 'Belastung endet'],
+];
+
+const options = (selected) =>
+  Object.entries(SOUNDS)
+    .map(([id, s]) => `<option value="${id}" ${id === selected ? 'selected' : ''}>${s.label}</option>`)
+    .join('');
+
 function renderSettings() {
+  $('sounds').innerHTML = SOUND_FIELDS.map(
+    ([k, label, sub]) => `
+    <div class="row">
+      <span class="label">${label}<span class="sub">${sub}</span></span>
+      <select data-sound="${k}">${options(cfg[k])}</select>
+      <button data-preview="${k}" aria-label="Anhören">▶</button>
+    </div>`,
+  ).join('');
   $('fields').innerHTML = FIELDS.map(([k, label, f]) => stepper(label, f(cfg[k]), `data-field="${k}"`)).join('');
   $('rounds').innerHTML = cfg.rounds
     .map((sec, i) => {
@@ -166,6 +188,7 @@ function renderSettings() {
 function onSettingsTap(e) {
   const b = e.target.closest('button');
   if (!b) return;
+  if (b.dataset.preview) return play(cfg[b.dataset.preview]);
   const dir = Number(b.dataset.dir);
   if (b.dataset.field) {
     const k = b.dataset.field;
@@ -178,6 +201,14 @@ function onSettingsTap(e) {
   } else return;
   save(cfg);
   renderSettings();
+}
+
+function onSoundChange(e) {
+  const k = e.target.dataset.sound;
+  if (!k) return;
+  cfg[k] = e.target.value;
+  save(cfg);
+  play(cfg[k]);
 }
 
 function addRound() {
@@ -206,6 +237,7 @@ $('close-settings').onclick = () => {
   render();
 };
 $('settings').addEventListener('click', onSettingsTap);
+$('settings').addEventListener('change', onSoundChange);
 $('add-round').onclick = addRound;
 $('version').textContent = `v${VERSION}`;
 document.addEventListener('pointerdown', unlock);
