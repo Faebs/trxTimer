@@ -103,6 +103,7 @@ function seek(slot) {
   run.phases = buildRound(cfg, round);
   if (run.status !== 'running') run.status = 'paused';
   setElapsed(phaseStartMs(run.phases, seekIndex(run.phases, station, set)));
+  last.key = ''; // lands on a set start: give it its tone, also when restarting the same set
   keepAwake();
   render();
 }
@@ -249,10 +250,17 @@ function renderSettings() {
     </div>`,
   ).join('');
   for (const el of document.querySelectorAll('[data-flag]')) el.checked = cfg[el.dataset.flag];
-  $('fields').innerHTML = FIELDS.map(([k, label, f]) => stepper(label, f(cfg[k]), `data-field="${k}"`)).join('');
+  // Locked: what the running round is built from, and rounds already run (removing them shifts run.round).
+  const inRound = run.status === 'running' || run.status === 'paused';
+  const ran = (i) => run.status !== 'idle' && i <= run.round;
+  $('fields').innerHTML = FIELDS.map(([k, label, f]) => {
+    const lock = inRound && (k === 'stations' || k === 'sets') ? ' disabled' : '';
+    return stepper(label, f(cfg[k]), `data-field="${k}"${lock}`);
+  }).join('');
   $('rounds').innerHTML = cfg.rounds
     .map((sec, i) => {
-      const remove = `<button data-remove="${i}" aria-label="Entfernen" ${cfg.rounds.length < 2 ? 'disabled' : ''}>✕</button>`;
+      const lock = cfg.rounds.length < 2 || ran(i) ? 'disabled' : '';
+      const remove = `<button data-remove="${i}" aria-label="Entfernen" ${lock}>✕</button>`;
       return stepper(`Durchgang ${i + 1}`, fmt(sec), `data-round="${i}"`, remove);
     })
     .join('');
