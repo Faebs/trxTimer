@@ -13,7 +13,6 @@ export function buildRound(cfg, roundIdx) {
       add('active', active, station, set);
       if (set < cfg.sets) add('rest', cfg.restSec, station, set);
       else if (station < cfg.stations) add('change', cfg.changeSec, station, set);
-      else add('explain', cfg.explainSec, station, set);
     }
   }
   return phases;
@@ -48,9 +47,9 @@ export function slotInfo(cfg, slot) {
   return { round: Math.floor(st / cfg.stations), station: (st % cfg.stations) + 1, set: (slot % cfg.sets) + 1 };
 }
 
-// Slot of phase idx: its own set, or the next set during a pause. Explain → last set of the round.
+// Slot of phase idx: its own set, or the next set during a pause.
 export function slotAt(cfg, round, phases, idx) {
-  const p = phases.slice(idx).find((x) => x.type === 'active') ?? { station: cfg.stations, set: cfg.sets };
+  const p = phases.slice(idx).find((x) => x.type === 'active');
   return slotOf(cfg, round, p.station, p.set);
 }
 

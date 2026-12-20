@@ -2,13 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildRound, phaseStartMs, seekIndex, slotAt, slotCount, slotInfo, slotOf, stateAt } from '../js/engine.js';
 
-const cfg = { prepSec: 0, stations: 2, sets: 2, restSec: 10, changeSec: 20, explainSec: 60, rounds: [45, 30] };
+const cfg = { prepSec: 0, stations: 2, sets: 2, restSec: 10, changeSec: 20, rounds: [45, 30] };
 const types = (phases) => phases.map((p) => p.type);
 
-test('order: sets with rest, change between stations, explain at end', () => {
+test('order: sets with rest, change between stations, round ends after last set', () => {
   const p = buildRound(cfg, 0);
-  assert.deepEqual(types(p), ['active', 'rest', 'active', 'change', 'active', 'rest', 'active', 'explain']);
-  assert.deepEqual(p.at(-1), { type: 'explain', sec: 60, station: 2, set: 2 });
+  assert.deepEqual(types(p), ['active', 'rest', 'active', 'change', 'active', 'rest', 'active']);
+  assert.deepEqual(p.at(-1), { type: 'active', sec: 45, station: 2, set: 2 });
   assert.deepEqual(p[3], { type: 'change', sec: 20, station: 1, set: 2 });
 });
 
@@ -24,13 +24,13 @@ test('active time per round', () => {
   assert.ok(buildRound(cfg, 1).filter((p) => p.type === 'active').every((p) => p.sec === 30));
 });
 
-test('single station, single set: active then explain', () => {
+test('single station, single set: only active', () => {
   const p = buildRound({ ...cfg, stations: 1, sets: 1 }, 0);
-  assert.deepEqual(types(p), ['active', 'explain']);
+  assert.deepEqual(types(p), ['active']);
 });
 
 test('zero-second phases are dropped', () => {
-  const p = buildRound({ ...cfg, restSec: 0, changeSec: 0, explainSec: 0 }, 0);
+  const p = buildRound({ ...cfg, restSec: 0, changeSec: 0 }, 0);
   assert.deepEqual(types(p), ['active', 'active', 'active', 'active']);
 });
 
@@ -62,12 +62,12 @@ test('slots map round/station/set both ways', () => {
   }
 });
 
-test('slotAt: pause points to next set, explain to last', () => {
-  const p = buildRound({ ...cfg, prepSec: 5 }, 1); // prep a r a c a r a e
+test('slotAt: pause points to next set', () => {
+  const p = buildRound({ ...cfg, prepSec: 5 }, 1); // prep a r a c a r a
   assert.equal(slotAt(cfg, 1, p, 0), 4); // prep -> set 1
   assert.equal(slotAt(cfg, 1, p, 2), 5); // rest -> set 2
   assert.equal(slotAt(cfg, 1, p, 4), 6); // change -> station 2 set 1
-  assert.equal(slotAt(cfg, 1, p, p.length - 1), 7); // explain -> last
+  assert.equal(slotAt(cfg, 1, p, p.length - 1), 7); // last set
 });
 
 test('seekIndex: active phase, round start with count-in', () => {

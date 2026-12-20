@@ -4,7 +4,6 @@
   --active: #1f9d55;
   --rest: #d9a400;
   --change: #2b6cd4;
-  --explain: #7b3fc4;
   --fg: #fff;
 }
 
@@ -26,7 +25,6 @@ body[data-phase="prep"] { background: var(--prep); }
 body[data-phase="active"] { background: var(--active); }
 body[data-phase="rest"] { background: var(--rest); }
 body[data-phase="change"] { background: var(--change); }
-body[data-phase="explain"] { background: var(--explain); }
 
 button {
   font: inherit;

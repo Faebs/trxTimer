@@ -4,7 +4,7 @@ import { SOUNDS, play, tick, unlock } from './sound.js';
 import { VERSION } from './version.js';
 
 const $ = (id) => document.getElementById(id);
-const LABEL = { prep: 'FERTIG MACHEN', active: 'AKTIV', rest: 'PAUSE', change: 'WECHSEL', explain: 'ERKLÄREN' };
+const LABEL = { prep: 'FERTIG MACHEN', active: 'AKTIV', rest: 'PAUSE', change: 'WECHSEL' };
 const fmt = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 
 const cfg = load();
@@ -130,7 +130,7 @@ function render() {
     signal(`${run.round}:${s.phaseIdx}`, sec, p.type);
     const slot = slotAt(cfg, run.round, run.phases, s.phaseIdx);
     if (p.type === 'active') at = slot + 1 - s.remainingMs / (p.sec * 1000);
-    else at = p.type === 'explain' ? slot + 1 : slot;
+    else at = slot;
     document.body.dataset.phase = p.type;
     $('phase-label').textContent = LABEL[p.type] + (status === 'paused' ? ' · PAUSIERT' : '');
     $('clock').textContent = fmt(sec);
@@ -217,7 +217,6 @@ const FIELDS = [
   ['sets', 'Sätze pro Station', String],
   ['restSec', 'Pause zwischen Sätzen', fmt],
   ['changeSec', 'Zirkelwechsel', fmt],
-  ['explainSec', 'Erklärpause', fmt],
 ];
 
 const stepper = (label, value, attrs, extra = '<span class="spacer"></span>') => `
