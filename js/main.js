@@ -92,6 +92,7 @@ function jump(delta) {
   const target = delta > 0 ? phaseIdx + 1 : intoPhase > 2000 ? phaseIdx : Math.max(0, phaseIdx - 1);
   if (target >= run.phases.length) finishRound();
   else setElapsed(phaseStartMs(run.phases, target));
+  last.key = ''; // lands on a phase start: give it its tone, also when restarting the same phase
   render();
 }
 
