@@ -36,3 +36,26 @@ export function stateAt(phases, elapsedMs) {
   }
   return { phaseIdx: phases.length - 1, remainingMs: 0, done: true };
 }
+
+// --- Slots: one per set, across all rounds (for the timeline). ---
+
+export const slotCount = (cfg) => cfg.rounds.length * cfg.stations * cfg.sets;
+
+export const slotOf = (cfg, round, station, set) => (round * cfg.stations + station - 1) * cfg.sets + set - 1;
+
+export function slotInfo(cfg, slot) {
+  const st = Math.floor(slot / cfg.sets);
+  return { round: Math.floor(st / cfg.stations), station: (st % cfg.stations) + 1, set: (slot % cfg.sets) + 1 };
+}
+
+// Slot of phase idx: its own set, or the next set during a pause. Explain → last set of the round.
+export function slotAt(cfg, round, phases, idx) {
+  const p = phases.slice(idx).find((x) => x.type === 'active') ?? { station: cfg.stations, set: cfg.sets };
+  return slotOf(cfg, round, p.station, p.set);
+}
+
+// Phase index to seek to for a set. Round start includes the count-in.
+export function seekIndex(phases, station, set) {
+  const i = phases.findIndex((p) => p.type === 'active' && p.station === station && p.set === set);
+  return i === 1 && phases[0].type === 'prep' ? 0 : i;
+}

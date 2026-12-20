@@ -13,6 +13,13 @@
   <link rel="icon" href="icons/icon-180.png">
 </head>
 <body data-phase="idle">
+  <div id="layout">
+  <aside id="scrub" aria-label="Zeitleiste">
+    <div id="scrub-track"></div>
+    <div id="scrub-fill"></div>
+    <div id="scrub-mark"></div>
+    <div id="scrub-bubble" hidden></div>
+  </aside>
   <main id="run">
     <header class="top">
       <span id="round"></span>
@@ -30,6 +37,7 @@
     </nav>
     <footer id="version"></footer>
   </main>
+  </div>
 
   <section id="settings" hidden>
     <header class="top">

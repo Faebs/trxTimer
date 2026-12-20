@@ -1,4 +1,4 @@
-import { buildRound, phaseStartMs, stateAt } from './engine.js';
+import { buildRound, phaseStartMs, seekIndex, slotAt, slotCount, slotInfo, stateAt } from './engine.js';
 import { LIMITS, clamp, load, save } from './settings.js';
 import { SOUNDS, play, tick, unlock } from './sound.js';
 import { VERSION } from './version.js';
@@ -95,6 +95,17 @@ function jump(delta) {
   render();
 }
 
+// Jump to a set (any round). Keeps running if running, otherwise waits paused there.
+function seek(slot) {
+  const { round, station, set } = slotInfo(cfg, slot);
+  run.round = round;
+  run.phases = buildRound(cfg, round);
+  if (run.status !== 'running') run.status = 'paused';
+  setElapsed(phaseStartMs(run.phases, seekIndex(run.phases, station, set)));
+  keepAwake();
+  render();
+}
+
 function reset() {
   Object.assign(run, { status: 'idle', round: 0, phases: [], elapsed: 0 });
   keepAwake();
@@ -105,6 +116,8 @@ function reset() {
 
 function render() {
   const { status } = run;
+  const perRound = cfg.stations * cfg.sets;
+  let at = 0; // timeline position in slots
   if (status === 'running' || status === 'paused') {
     const s = stateAt(run.phases, elapsedNow());
     if (s.done) {
@@ -115,6 +128,9 @@ function render() {
     const next = run.phases[s.phaseIdx + 1];
     const sec = Math.ceil(s.remainingMs / 1000);
     signal(`${run.round}:${s.phaseIdx}`, sec, p.type);
+    const slot = slotAt(cfg, run.round, run.phases, s.phaseIdx);
+    if (p.type === 'active') at = slot + 1 - s.remainingMs / (p.sec * 1000);
+    else at = p.type === 'explain' ? slot + 1 : slot;
     document.body.dataset.phase = p.type;
     $('phase-label').textContent = LABEL[p.type] + (status === 'paused' ? ' · PAUSIERT' : '');
     $('clock').textContent = fmt(sec);
@@ -126,6 +142,7 @@ function render() {
     $('toggle').textContent = status === 'paused' ? 'Weiter' : 'Pause';
   } else {
     const nextRound = status === 'ready' ? run.round + 1 : 0;
+    at = status === 'finished' ? slotCount(cfg) : nextRound * perRound;
     document.body.dataset.phase = 'idle';
     $('phase-label').textContent = { idle: 'BEREIT', ready: 'BEREIT', finished: 'FERTIG' }[status];
     $('clock').textContent = status === 'finished' ? '✓' : fmt(cfg.rounds[nextRound]);
@@ -135,6 +152,45 @@ function render() {
   }
   const shownRound = status === 'ready' ? run.round + 1 : run.round;
   $('round').textContent = `Durchgang ${Math.min(shownRound, cfg.rounds.length - 1) + 1}/${cfg.rounds.length}`;
+  $('scrub-fill').style.height = $('scrub-mark').style.top = pct(Math.min(at, slotCount(cfg)));
+}
+
+// --- timeline ---
+
+const pct = (slot) => `${(slot / slotCount(cfg)) * 100}%`;
+
+// Round dividers with number, a tick per station, a short tick per set.
+function renderTrack() {
+  const perRound = cfg.stations * cfg.sets;
+  let html = '';
+  for (let r = 0; r < cfg.rounds.length; r++) {
+    const top = pct(r * perRound);
+    html += `<div class="tick round" style="top:${top}"></div><div class="round-label" style="top:${top}">${r + 1}</div>`;
+    for (let i = 1; i < perRound; i++) {
+      const cls = i % cfg.sets ? 'tick set' : 'tick';
+      html += `<div class="${cls}" style="top:${pct(r * perRound + i)}"></div>`;
+    }
+  }
+  $('scrub-track').innerHTML = html;
+}
+
+// Drag or tap: bubble shows target, jump on release.
+let dragSlot = null;
+
+function preview(e) {
+  const r = $('scrub').getBoundingClientRect();
+  const n = slotCount(cfg);
+  dragSlot = Math.min(n - 1, Math.max(0, Math.floor(((e.clientY - r.top) / r.height) * n)));
+  const { round, station, set } = slotInfo(cfg, dragSlot);
+  const b = $('scrub-bubble');
+  b.textContent = `Durchgang ${round + 1} · Station ${station} · Satz ${set}`;
+  b.style.top = pct(dragSlot + 0.5);
+  b.hidden = false;
+}
+
+function endDrag() {
+  dragSlot = null;
+  $('scrub-bubble').hidden = true;
 }
 
 // --- settings view ---
@@ -230,6 +286,7 @@ $('open-settings').onclick = () => {
 };
 $('close-settings').onclick = () => {
   $('settings').hidden = true;
+  renderTrack();
   // Rounds may have been added or removed.
   if (run.status === 'ready' || run.status === 'finished') {
     run.status = run.round + 1 < cfg.rounds.length ? 'ready' : 'finished';
@@ -239,6 +296,16 @@ $('close-settings').onclick = () => {
 $('settings').addEventListener('click', onSettingsTap);
 $('settings').addEventListener('change', onSoundChange);
 $('add-round').onclick = addRound;
+$('scrub').addEventListener('pointerdown', (e) => {
+  $('scrub').setPointerCapture(e.pointerId);
+  preview(e);
+});
+$('scrub').addEventListener('pointermove', (e) => dragSlot !== null && preview(e));
+$('scrub').addEventListener('pointerup', () => {
+  if (dragSlot !== null) seek(dragSlot);
+  endDrag();
+});
+$('scrub').addEventListener('pointercancel', endDrag);
 $('version').textContent = `v${VERSION}`;
 document.addEventListener('pointerdown', unlock);
 document.addEventListener('visibilitychange', keepAwake);
@@ -247,5 +314,6 @@ document.addEventListener('visibilitychange', keepAwake);
 const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
 if ('serviceWorker' in navigator && !isLocal) navigator.serviceWorker.register('sw.js');
 
+renderTrack();
 render();
 setInterval(() => run.status === 'running' && render(), 100);

@@ -52,9 +52,50 @@ button.primary { background: rgba(255, 255, 255, 0.9); color: #111; font-weight:
   font-weight: 600;
 }
 
+/* Layout: timeline left, timer right */
+#layout { display: flex; height: 100%; }
+
+/* Timeline (scrubber) */
+#scrub {
+  position: relative;
+  flex: 0 0 4.5rem;
+  margin: max(1rem, env(safe-area-inset-top)) 0 max(1rem, env(safe-area-inset-bottom)) max(0.6rem, env(safe-area-inset-left));
+  border-radius: 1rem;
+  background: rgba(0, 0, 0, 0.22);
+  touch-action: none;
+  cursor: pointer;
+}
+#scrub-track, #scrub-fill, #scrub-mark { position: absolute; left: 0; right: 0; pointer-events: none; }
+#scrub-track { inset: 0; }
+#scrub-fill { top: 0; border-radius: 1rem 1rem 0 0; background: rgba(255, 255, 255, 0.16); }
+#scrub-mark { height: 6px; margin-top: -3px; border-radius: 3px; background: #fff; box-shadow: 0 0 8px rgba(0, 0, 0, 0.4); }
+.tick { position: absolute; left: 1.8rem; right: 0.5rem; height: 1px; background: rgba(255, 255, 255, 0.3); }
+.tick.set { left: 3.2rem; background: rgba(255, 255, 255, 0.18); }
+.tick.round { left: 0; right: 0; height: 2px; background: rgba(255, 255, 255, 0.6); }
+.tick.round:first-child { display: none; }
+.round-label { position: absolute; left: 0.45rem; margin-top: 0.3rem; font-size: 0.95rem; font-weight: 800; }
+#scrub-bubble {
+  position: absolute;
+  left: calc(100% + 0.6rem);
+  z-index: 2;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  padding: 0.5em 0.9em;
+  border-radius: 0.8rem;
+  background: #fff;
+  color: #111;
+  font-size: 1.2rem;
+  font-weight: 700;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+#scrub-bubble[hidden] { display: none; }
+
 /* Run view */
 #run {
-  height: 100%;
+  flex: 1;
+  min-width: 0;
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -64,7 +105,7 @@ button.primary { background: rgba(255, 255, 255, 0.9); color: #111; font-weight:
 #run .top { width: 100%; }
 #phase-label { margin-top: auto; font-size: clamp(1.6rem, 7vw, 4rem); font-weight: 800; letter-spacing: 0.08em; }
 #clock {
-  font-size: min(36vw, 42vh);
+  font-size: min(34cqw, 42vh);
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
