@@ -39,14 +39,14 @@ function finishRound() {
 let last = { key: '', sec: 0 };
 
 // Start tone when work begins, end tone when it stops, ticks at 3-2-1. Prep starts silent.
+// Only tracked while running: a phase reached while paused gets its tone on resume.
 function signal(key, sec, type) {
-  if (run.status === 'running') {
-    if (key !== last.key) {
-      if (type === 'active') play(cfg.startSound);
-      else if (type !== 'prep') play(cfg.endSound);
-    }
-    else if (sec !== last.sec && sec <= 3) tick();
+  if (run.status !== 'running') return;
+  if (key !== last.key) {
+    if (type === 'active') play(cfg.startSound);
+    else if (type !== 'prep') play(cfg.endSound);
   }
+  else if (sec !== last.sec && sec <= 3) tick();
   last = { key, sec };
 }
 
