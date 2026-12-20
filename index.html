@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#1c1c1e">
+  <title>trxTimer</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-phase="idle">
+  <main id="run">
+    <header class="top">
+      <span id="round"></span>
+      <button id="open-settings" aria-label="Einstellungen">⚙︎</button>
+    </header>
+    <div id="phase-label"></div>
+    <div id="clock">0:00</div>
+    <div id="pos"></div>
+    <div id="next"></div>
+    <nav class="controls">
+      <button id="back" aria-label="Zurück">⏮</button>
+      <button id="toggle" class="primary">Start</button>
+      <button id="skip" aria-label="Überspringen">⏭</button>
+      <button id="reset" aria-label="Zurücksetzen">↺</button>
+    </nav>
+    <footer id="version"></footer>
+  </main>
+
+  <section id="settings" hidden>
+    <header class="top">
+      <h1>Einstellungen</h1>
+      <button id="close-settings" class="primary">Fertig</button>
+    </header>
+    <div id="fields"></div>
+    <h2>Durchgänge · Aktivzeit</h2>
+    <div id="rounds"></div>
+    <button id="add-round" class="wide">+ Durchgang</button>
+    <p class="hint">Änderungen gelten ab dem nächsten Durchgang.</p>
+  </section>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
