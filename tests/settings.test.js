@@ -12,7 +12,8 @@ test('removed fields from old saves are dropped', () => {
 });
 
 test('values are clamped and rounded', () => {
-  const c = normalize({ stations: 0, sets: 99, restSec: -5, changeSec: 12.6, rounds: [1, 'x', 50] });
+  const c = normalize({ prepSec: 30, stations: 0, sets: 99, restSec: -5, changeSec: 12.6, rounds: [1, 'x', 50] });
+  assert.equal(c.prepSec, 10);
   assert.equal(c.stations, 1);
   assert.equal(c.sets, 10);
   assert.equal(c.restSec, 0);

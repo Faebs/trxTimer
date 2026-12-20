@@ -18,7 +18,7 @@ export const DEFAULTS = {
 
 // field: [min, max, step]
 export const LIMITS = {
-  prepSec: [0, 60, 5],
+  prepSec: [0, 10, 1],
   stations: [1, 20, 1],
   sets: [1, 10, 1],
   restSec: [0, 600, 5],
