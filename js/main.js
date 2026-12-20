@@ -211,5 +211,9 @@ $('version').textContent = `v${VERSION}`;
 document.addEventListener('pointerdown', unlock);
 document.addEventListener('visibilitychange', keepAwake);
 
+// Offline cache only when hosted; local dev always loads fresh files.
+const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
+if ('serviceWorker' in navigator && !isLocal) navigator.serviceWorker.register('sw.js');
+
 render();
 setInterval(() => run.status === 'running' && render(), 100);

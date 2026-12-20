@@ -8,7 +8,8 @@ Spotify läuft nicht in der App, sondern im iPad-Split-View daneben.
 - **Nach jeder Änderung wird die Minor-Version erhöht** (`0.3.0` → `0.4.0`), Patch wird dabei auf 0 gesetzt.
 - **Major-Updates (auch `1.0.0`) nur nach ausdrücklicher Freigabe des Nutzers.** Vorher fragen.
 - Der Versions-Bump gehört in denselben Commit wie die Änderung.
-- `sw.js` leitet den Cache-Namen aus der Version ab. Durch den Bump kommen Updates beim Nutzer an.
+- `sw.js` (nur gehostet aktiv) liefert aus dem Cache und lädt im Hintergrund nach. Ein Update kommt beim nächsten App-Start an.
+- Neue Dateien in die `FILES`-Liste von `sw.js` eintragen.
 
 ## Commits
 - Caveman-Style: Conventional Commits, kurz, nur die Absicht, kein Fülltext.
