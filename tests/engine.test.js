@@ -1,0 +1,45 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { buildRound, phaseStartMs, stateAt } from '../js/engine.js';
+
+const cfg = { stations: 2, sets: 2, restSec: 10, changeSec: 20, explainSec: 60, rounds: [45, 30] };
+const types = (phases) => phases.map((p) => p.type);
+
+test('order: sets with rest, change between stations, explain at end', () => {
+  const p = buildRound(cfg, 0);
+  assert.deepEqual(types(p), ['active', 'rest', 'active', 'change', 'active', 'rest', 'active', 'explain']);
+  assert.deepEqual(p.at(-1), { type: 'explain', sec: 60, station: 2, set: 2 });
+  assert.deepEqual(p[3], { type: 'change', sec: 20, station: 1, set: 2 });
+});
+
+test('active time per round', () => {
+  assert.ok(buildRound(cfg, 0).filter((p) => p.type === 'active').every((p) => p.sec === 45));
+  assert.ok(buildRound(cfg, 1).filter((p) => p.type === 'active').every((p) => p.sec === 30));
+});
+
+test('single station, single set: active then explain', () => {
+  const p = buildRound({ ...cfg, stations: 1, sets: 1 }, 0);
+  assert.deepEqual(types(p), ['active', 'explain']);
+});
+
+test('zero-second phases are dropped', () => {
+  const p = buildRound({ ...cfg, restSec: 0, changeSec: 0, explainSec: 0 }, 0);
+  assert.deepEqual(types(p), ['active', 'active', 'active', 'active']);
+});
+
+test('stateAt walks phases', () => {
+  const p = buildRound(cfg, 0);
+  assert.deepEqual(stateAt(p, 0), { phaseIdx: 0, remainingMs: 45000, done: false });
+  assert.deepEqual(stateAt(p, 44999), { phaseIdx: 0, remainingMs: 1, done: false });
+  assert.deepEqual(stateAt(p, 45000), { phaseIdx: 1, remainingMs: 10000, done: false });
+  assert.equal(stateAt(p, phaseStartMs(p, 3)).phaseIdx, 3);
+  const total = phaseStartMs(p, p.length);
+  assert.equal(stateAt(p, total).done, true);
+  assert.equal(stateAt(p, total - 1).done, false);
+});
+
+test('phaseStartMs sums previous phases', () => {
+  const p = buildRound(cfg, 0);
+  assert.equal(phaseStartMs(p, 0), 0);
+  assert.equal(phaseStartMs(p, 2), 55000);
+});
