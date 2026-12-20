@@ -174,7 +174,9 @@ function renderTrack() {
   $('scrub-track').innerHTML = html;
 }
 
-// Drag or tap: bubble shows target, jump on release.
+// Drag shows a bubble with the target, jump on release. Tap jumps only if enabled.
+const DRAG_PX = 10;
+let drag = null; // { y0, moved }
 let dragSlot = null;
 
 function preview(e) {
@@ -188,7 +190,21 @@ function preview(e) {
   b.hidden = false;
 }
 
+function onScrubDown(e) {
+  $('scrub').setPointerCapture(e.pointerId);
+  drag = { y0: e.clientY, moved: false };
+  if (cfg.tapJump) preview(e);
+}
+
+function onScrubMove(e) {
+  if (!drag) return;
+  if (!drag.moved && Math.abs(e.clientY - drag.y0) < DRAG_PX) return;
+  drag.moved = true;
+  preview(e);
+}
+
 function endDrag() {
+  drag = null;
   dragSlot = null;
   $('scrub-bubble').hidden = true;
 }
@@ -232,6 +248,7 @@ function renderSettings() {
       <button data-preview="${k}" aria-label="Anhören">▶</button>
     </div>`,
   ).join('');
+  for (const el of document.querySelectorAll('[data-flag]')) el.checked = cfg[el.dataset.flag];
   $('fields').innerHTML = FIELDS.map(([k, label, f]) => stepper(label, f(cfg[k]), `data-field="${k}"`)).join('');
   $('rounds').innerHTML = cfg.rounds
     .map((sec, i) => {
@@ -259,12 +276,15 @@ function onSettingsTap(e) {
   renderSettings();
 }
 
-function onSoundChange(e) {
-  const k = e.target.dataset.sound;
-  if (!k) return;
-  cfg[k] = e.target.value;
+function onSettingsChange(e) {
+  const { sound, flag } = e.target.dataset;
+  if (sound) {
+    cfg[sound] = e.target.value;
+    play(cfg[sound]);
+  } else if (flag) {
+    cfg[flag] = e.target.checked;
+  } else return;
   save(cfg);
-  play(cfg[k]);
 }
 
 function addRound() {
@@ -294,13 +314,10 @@ $('close-settings').onclick = () => {
   render();
 };
 $('settings').addEventListener('click', onSettingsTap);
-$('settings').addEventListener('change', onSoundChange);
+$('settings').addEventListener('change', onSettingsChange);
 $('add-round').onclick = addRound;
-$('scrub').addEventListener('pointerdown', (e) => {
-  $('scrub').setPointerCapture(e.pointerId);
-  preview(e);
-});
-$('scrub').addEventListener('pointermove', (e) => dragSlot !== null && preview(e));
+$('scrub').addEventListener('pointerdown', onScrubDown);
+$('scrub').addEventListener('pointermove', onScrubMove);
 $('scrub').addEventListener('pointerup', () => {
   if (dragSlot !== null) seek(dragSlot);
   endDrag();
@@ -309,6 +326,9 @@ $('scrub').addEventListener('pointercancel', endDrag);
 $('version').textContent = `v${VERSION}`;
 document.addEventListener('pointerdown', unlock);
 document.addEventListener('visibilitychange', keepAwake);
+
+// Ask the browser not to evict saved settings.
+navigator.storage?.persist?.()?.catch(() => {});
 
 // Offline cache only when hosted; local dev always loads fresh files.
 const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);

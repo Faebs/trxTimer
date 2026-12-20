@@ -26,6 +26,11 @@ test('sounds: valid kept, unknown falls back', () => {
   assert.equal(c.endSound, DEFAULTS.endSound);
 });
 
+test('tapJump only true when explicitly true', () => {
+  assert.equal(normalize({ tapJump: true }).tapJump, true);
+  assert.equal(normalize({ tapJump: 'yes' }).tapJump, false);
+});
+
 test('empty rounds fall back to defaults', () => {
   assert.deepEqual(normalize({ rounds: [] }).rounds, DEFAULTS.rounds);
 });

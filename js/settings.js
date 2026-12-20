@@ -14,6 +14,7 @@ export const DEFAULTS = {
   rounds: [45, 40, 30],
   startSound: 'boxglocke',
   endSound: 'schiffshorn',
+  tapJump: false,
 };
 
 // field: [min, max, step]
@@ -35,6 +36,7 @@ export function normalize(raw) {
   for (const k of ['prepSec', 'stations', 'sets', 'restSec', 'changeSec', 'explainSec']) out[k] = clamp(cfg[k], LIMITS[k]);
   const rounds = Array.isArray(cfg.rounds) && cfg.rounds.length ? cfg.rounds : DEFAULTS.rounds;
   out.rounds = rounds.slice(0, 20).map((s) => clamp(s, LIMITS.active));
+  out.tapJump = cfg.tapJump === true;
   for (const k of ['startSound', 'endSound']) out[k] = Object.hasOwn(SOUNDS, cfg[k]) ? cfg[k] : DEFAULTS[k];
   return out;
 }
