@@ -1,12 +1,13 @@
 import { buildRound, phaseStartMs, stateAt } from './engine.js';
 import { LIMITS, clamp, load, save } from './settings.js';
+import { phaseChange, tick, unlock } from './sound.js';
 import { VERSION } from './version.js';
 
 const $ = (id) => document.getElementById(id);
 const LABEL = { active: 'AKTIV', rest: 'PAUSE', change: 'WECHSEL', explain: 'ERKLÄREN' };
 const fmt = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 
-let cfg = load();
+const cfg = load();
 
 // status: idle | running | paused | ready (round done, waiting) | finished
 const run = { status: 'idle', round: 0, phases: [], elapsed: 0, since: 0 };
@@ -22,12 +23,44 @@ function startRound(idx) {
   run.round = idx;
   run.phases = buildRound(cfg, idx);
   run.status = 'running';
+  last.key = '';
   setElapsed(0);
 }
 
 function finishRound() {
   run.status = run.round + 1 < cfg.rounds.length ? 'ready' : 'finished';
   run.elapsed = 0;
+  phaseChange();
+  keepAwake();
+}
+
+// --- signals & screen ---
+
+let last = { key: '', sec: 0 };
+
+// Long tone on phase change, short ticks at 3-2-1.
+function signal(key, sec) {
+  if (run.status === 'running') {
+    if (key !== last.key) phaseChange();
+    else if (sec !== last.sec && sec <= 3) tick();
+  }
+  last = { key, sec };
+}
+
+let wakeLock = null;
+
+async function keepAwake() {
+  const want = ['running', 'paused', 'ready'].includes(run.status) && document.visibilityState === 'visible';
+  try {
+    if (want && !wakeLock && 'wakeLock' in navigator) {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.onrelease = () => (wakeLock = null);
+    } else if (!want && wakeLock) {
+      await wakeLock.release();
+    }
+  } catch {
+    // Not available (e.g. plain http): iPad auto-lock must be off.
+  }
 }
 
 // --- controls ---
@@ -44,6 +77,7 @@ function toggle() {
   } else {
     startRound(0);
   }
+  keepAwake();
   render();
 }
 
@@ -60,6 +94,7 @@ function jump(delta) {
 
 function reset() {
   Object.assign(run, { status: 'idle', round: 0, phases: [], elapsed: 0 });
+  keepAwake();
   render();
 }
 
@@ -75,9 +110,11 @@ function render() {
     }
     const p = run.phases[s.phaseIdx];
     const next = run.phases[s.phaseIdx + 1];
+    const sec = Math.ceil(s.remainingMs / 1000);
+    signal(`${run.round}:${s.phaseIdx}`, sec);
     document.body.dataset.phase = p.type;
     $('phase-label').textContent = LABEL[p.type] + (status === 'paused' ? ' · PAUSIERT' : '');
-    $('clock').textContent = fmt(Math.ceil(s.remainingMs / 1000));
+    $('clock').textContent = fmt(sec);
     $('pos').textContent =
       p.type === 'change'
         ? `Weiter zu Station ${p.station + 1}/${cfg.stations}`
@@ -171,6 +208,8 @@ $('close-settings').onclick = () => {
 $('settings').addEventListener('click', onSettingsTap);
 $('add-round').onclick = addRound;
 $('version').textContent = `v${VERSION}`;
+document.addEventListener('pointerdown', unlock);
+document.addEventListener('visibilitychange', keepAwake);
 
 render();
 setInterval(() => run.status === 'running' && render(), 100);
