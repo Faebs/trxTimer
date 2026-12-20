@@ -116,9 +116,15 @@ button.primary { background: rgba(255, 255, 255, 0.9); color: #111; font-weight:
   margin-top: auto;
   display: flex;
   gap: 0.8rem;
-  font-size: clamp(1.3rem, 4vw, 2rem);
+  font-size: clamp(1.2rem, 5.2cqw, 2rem);
 }
 .controls .primary { min-width: 8em; }
+/* Narrow split view: Start on its own row, the others share the row below */
+@container (max-width: 22rem) {
+  .controls { width: 100%; flex-wrap: wrap; gap: 0.6rem; }
+  .controls .primary { order: -1; flex: 1 0 100%; min-width: 0; }
+  .controls button:not(.primary) { flex: 1; min-width: 0; padding-inline: 0; }
+}
 #version { margin-top: 0.8rem; font-size: 0.75rem; opacity: 0.5; }
 
 /* Settings */
