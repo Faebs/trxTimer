@@ -12,6 +12,7 @@ const FILES = [
   'js/version.js',
   'manifest.webmanifest',
   'icons/icon-180.png',
+  'icons/icon-192.png',
   'icons/icon-512.png',
 ];
 
